@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: branded-frames
+    runtime: node
+    plan: starter            # a disk needs a paid plan; use "free" for a one-day trial (data resets on redeploy/sleep)
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false           # you will be asked to enter this
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: frames-data
+      mountPath: /var/data
+      sizeGB: 1

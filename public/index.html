@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Branded Frames</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#f6f3ee;--s:#fff;--ink:#101e2a;--mut:#55636f;--ac:#b8862b;--aci:#fff;--ln:#e2dccf;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b141c;--s:#14212d;--ink:#f1ede4;--mut:#9fb0bd;--ac:#e0b256;--aci:#101e2a;--ln:#243545;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b141c;--s:#14212d;--ink:#f1ede4;--mut:#9fb0bd;--ac:#e0b256;--aci:#101e2a;--ln:#243545;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:Georgia,serif;line-height:1.15;margin:0 0 .5em}h1{font-size:clamp(2rem,6vw,3.2rem)}
+a{color:var(--ac)}.wrap{max-width:960px;margin:0 auto;padding:0 18px 48px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.logo{font:700 1.1rem Georgia,serif;text-decoration:none;color:var(--ink)}.logo b{color:var(--ac)}
+.btn{display:inline-block;padding:10px 20px;border-radius:999px;border:1.5px solid var(--ac);background:var(--ac);color:var(--aci);font:600 .92rem system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn.g{background:transparent;color:var(--ac)}.btn.r{background:transparent;border-color:var(--bad);color:var(--bad)}.btn.sm{padding:6px 14px;font-size:.82rem}
+.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--s);border:1px solid var(--ln);border-radius:14px;padding:18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{display:grid;gap:5px;font-weight:600;font-size:.85rem}
+input,select{padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font-size:1rem;width:100%}
+form{display:grid;gap:12px;max-width:520px}
+.mut{color:var(--mut);font-size:.9rem}.err{color:var(--bad);font-size:.9rem}
+.eyebrow{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);font-weight:700}
+.hero{padding:36px 0 28px}.hero p{max-width:34em;font-size:1.05rem}
+.post img,canvas.pv{width:100%;border-radius:10px;display:block;background:#000}
+.post p{margin:.4em 0 0;font-size:.9rem}
+.tag{font-size:.72rem;padding:2px 8px;border-radius:99px;border:1px solid var(--ln);color:var(--mut)}
+#qr{background:#fff;padding:10px;border-radius:10px;display:inline-block}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:.9rem;display:none;z-index:9}
+.screen{position:fixed;inset:0;background:#0b141c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+.screen img{max-height:76vh;max-width:92vw;border-radius:12px}.screen h2{color:#e0b256;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast" role="status"></div>
+<script>
+var APP=document.getElementById('app'),unsubs=[],TYPES={Wedding:'#b8862b',Conference:'#1f6f8b',Party:'#c2457a',Gala:'#6b3fa0',Community:'#2e7d4f',Sports:'#d9532b',Graduation:'#244a9c',Memorial:'#555b63',Other:'#101e2a'};
+function tk(){return sessionStorage.getItem('bf_pw')||''}
+function api(p,o){o=o||{};var h={'Content-Type':'application/json'};if(tk())h.Authorization='Bearer '+tk();
+ return fetch('/api'+p,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Request failed');return j})})}
+function poll(fn,ms){var stop=false,last='';function run(){if(stop)return;fn().catch(function(){}).then(function(){if(!stop)setTimeout(run,ms)})}run();unsubs.push(function(){stop=true})}
+function el(t,a){var e=document.createElement(t),k,i,c;a=a||{};for(k in a){if(k==='class')e.className=a[k];else if(k.slice(0,2)==='on')e[k]=a[k];else e.setAttribute(k,a[k]);}
+ for(i=2;i<arguments.length;i++){c=arguments[i];if(c==null||c===false)continue;if(Array.isArray(c))c.forEach(function(x){e.append(x.nodeType?x:document.createTextNode(x))});else e.append(c.nodeType?c:document.createTextNode(c));}return e}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},2800)}
+function clear(){unsubs.forEach(function(u){try{u()}catch(e){}});unsubs=[];APP.replaceChildren();document.body.style.background=''}
+function nav(){return el('nav',{},el('a',{class:'logo',href:'#home'},'Branded ',el('b',{},'Frames')),el('a',{href:'#organizer'},'Organizer'))}
+function fail(e){toast(e&&e.message||'Something went wrong')}
+function imgUrl(id,admin){return '/api/img/'+id+(admin?'?t='+encodeURIComponent(tk()):'')}
+
+function home(){clear();var g=el('div',{class:'grid'});
+ [['Weddings','A keepsake from every table. Guests add the couple’s frame; the planner approves the wall.'],['Conferences','Put partner branding on the photo. Producers curate the screen feed.'],['Parties & galas','Framed photos for celebrations, with sponsors visible on every shot.'],['Community & sports','Collect photos and shout-outs in one feed, then show approved highlights.'],['Graduations & reunions','Mark the milestone with a framed keepsake.'],['Memorials & tributes','Photos and stories with host approval before anything appears.']].forEach(function(x){g.append(el('div',{class:'card'},el('h3',{},x[0]),el('p',{class:'mut'},x[1])))});
+ APP.append(nav(),el('div',{class:'hero'},el('div',{class:'eyebrow'},'For planners, venues & hosts'),el('h1',{},'The event ends. The keepsake stays.'),el('p',{},'One scan gives guests a photo worth keeping. Your team approves what goes on the shared feed and the big screen.'),el('div',{class:'row'},el('a',{class:'btn',href:'#organizer'},'Create an event'))),g,el('p',{class:'mut',style:'margin-top:24px'},'Pilot limits: up to 100 submissions per event. Guests must be 18 or older to submit.'))}
+
+function login(){clear();var pw=el('input',{type:'password',placeholder:'Organizer password',autocomplete:'current-password'}),err=el('div',{class:'err'}),f=el('form',{class:'card'},el('h3',{},'Organizer sign-in'),el('label',{},'Password',pw),err,el('button',{class:'btn',type:'submit'},'Sign in'));
+ f.onsubmit=function(e){e.preventDefault();sessionStorage.setItem('bf_pw',pw.value);api('/login',{method:'POST',body:{password:pw.value}}).then(function(){route()}).catch(function(x){sessionStorage.removeItem('bf_pw');err.textContent=x.message})};
+ APP.append(nav(),f)}
+
+function organizer(){if(!tk())return login();clear();APP.append(nav(),el('div',{class:'row',style:'justify-content:space-between'},el('h2',{},'Your events'),el('button',{class:'btn sm g',onclick:function(){sessionStorage.removeItem('bf_pw');route()}},'Sign out')));
+ var list=el('div',{class:'grid'}),form=el('form',{class:'card',style:'margin-top:22px'}),err=el('div',{class:'err'}),name=el('input',{required:'',placeholder:'Maya & Jon’s wedding'}),type=el('select',{});
+ Object.keys(TYPES).forEach(function(t){type.append(el('option',{},t))});var txt=el('input',{placeholder:'Frame caption, e.g. Maya & Jon · 06.20.27',maxlength:'40'});
+ form.append(el('h3',{},'New event'),el('label',{},'Event name',name),el('label',{},'Event type',type),el('label',{},'Frame caption',txt),err,el('button',{class:'btn',type:'submit'},'Create event'));
+ form.onsubmit=function(e){e.preventDefault();if(!name.value.trim()){err.textContent='Please name the event.';return}api('/events',{method:'POST',body:{name:name.value,type:type.value,color:TYPES[type.value],text:txt.value}}).then(function(r){location.hash='event-'+r.id}).catch(function(x){err.textContent=x.message})};
+ APP.append(list,form);var last='';
+ poll(function(){return api('/events').then(function(ev){var s=JSON.stringify(ev);if(s===last)return;last=s;list.replaceChildren();if(!ev.length)list.append(el('p',{class:'mut'},'No events yet. Create your first one below.'));
+  ev.forEach(function(v){list.append(el('a',{class:'card',href:'#event-'+v.id,style:'text-decoration:none;color:inherit;border-left:6px solid '+v.color},el('h3',{},v.name),el('div',{class:'mut'},v.type+(v.closed?' · closed':' · open'))))})}).catch(function(x){if(/Unauthorized/.test(x.message)){sessionStorage.removeItem('bf_pw');route()}})},4000)}
+
+function post(s,admin,actions){var c=el('div',{class:'card post'},el('img',{src:imgUrl(s.id,admin),alt:'Guest photo',loading:'lazy'}),el('p',{},el('b',{},s.name||'Guest'),s.caption?' · '+s.caption:''));if(actions)c.append(el('div',{class:'row',style:'margin-top:10px'},actions));return c}
+
+function manage(id){if(!tk())return login();clear();var head=el('div'),q=el('div',{class:'grid'}),a=el('div',{class:'grid'}),ev=null,subs=[],last='',conf=0;
+ APP.append(nav(),head,el('h3',{style:'margin-top:26px'},'Waiting for approval'),q,el('h3',{style:'margin-top:26px'},'Approved'),a);
+ function setSt(sid,st){api('/subs/'+sid+'/status',{method:'POST',body:{status:st}}).then(refresh).catch(fail)}
+ function draw(){var join=location.origin+'/#join-'+id,box=el('div',{id:'qr'});head.replaceChildren(el('div',{class:'eyebrow'},ev.type),el('h2',{},ev.name),el('div',{class:'row'},box,el('div',{},el('p',{class:'mut'},'Guest link (print the QR on tables):'),el('a',{href:'#join-'+id},join),el('div',{class:'row',style:'margin-top:12px'},
+  el('a',{class:'btn sm',href:'#screen-'+id},'Open big screen'),
+  el('button',{class:'btn sm g',onclick:function(){api('/events/'+id,{method:'PATCH',body:{closed:!ev.closed}}).then(refresh).catch(fail)}},ev.closed?'Reopen event':'Close event'),
+  el('button',{class:'btn sm g',onclick:function(){navigator.clipboard&&navigator.clipboard.writeText(join).then(function(){toast('Link copied')})}},'Copy link'),
+  el('button',{class:'btn sm r',onclick:function(){if(!subs.length)return;if(!conf){conf=1;toast('Tap again to delete all submissions');setTimeout(function(){conf=0},3500);return}conf=0;api('/events/'+id+'/subs',{method:'DELETE'}).then(function(){toast('Submissions removed');refresh()}).catch(fail)}},'Remove all')))));
+  try{new QRCode(box,{text:join,width:140,height:140})}catch(e){box.textContent='QR unavailable'}
+  q.replaceChildren();a.replaceChildren();var np=0,na=0;
+  subs.forEach(function(s){if(s.status==='approved'){na++;a.append(post(s,1,[el('button',{class:'btn sm r',onclick:function(){setSt(s.id,'rejected')}},'Hide')]))}else if(s.status!=='rejected'){np++;q.append(post(s,1,[el('button',{class:'btn sm',onclick:function(){setSt(s.id,'approved')}},'Approve'),el('button',{class:'btn sm r',onclick:function(){setSt(s.id,'rejected')}},'Reject')]))}});
+  if(!np)q.append(el('p',{class:'mut'},'Nothing waiting. New guest posts appear here.'));if(!na)a.append(el('p',{class:'mut'},'No approved posts yet.'))}
+ function refresh(){return Promise.all([api('/events/'+id),api('/events/'+id+'/all')]).then(function(r){var s=JSON.stringify(r);if(s===last)return;last=s;ev=r[0];subs=r[1];draw()}).catch(function(x){if(/Unauthorized/.test(x.message)){sessionStorage.removeItem('bf_pw');route()}else head.replaceChildren(el('p',{},x.message))})}
+ poll(refresh,3000)}
+
+function frame(cv,im,ev){var c=cv.getContext('2d'),W=720,H=900,r=Math.max(W/im.width,H/im.height),w=im.width*r,h=im.height*r;c.fillStyle='#000';c.fillRect(0,0,W,H);c.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+ var col=ev.color;c.strokeStyle=col;c.lineWidth=36;c.strokeRect(18,18,W-36,H-36);c.strokeStyle='#fff';c.lineWidth=3;c.strokeRect(40,40,W-80,H-80);c.fillStyle=col;c.fillRect(18,H-120,W-36,102);c.fillStyle='#fff';c.textAlign='center';c.font='italic 34px Georgia,serif';c.fillText(ev.text||ev.name,W/2,H-58,W-90)}
+
+function join(id){clear();var top=el('div'),feed=el('div',{class:'grid',style:'margin-top:20px'}),ev=null,img=null,last='';
+ APP.append(nav(),top,el('h3',{style:'margin-top:26px'},'Approved moments'),feed);
+ function drawTop(){top.replaceChildren();if(!ev){top.append(el('p',{},'Event not found.'));return}top.append(el('div',{class:'eyebrow'},ev.type),el('h2',{},ev.name));
+  if(ev.closed){top.append(el('p',{class:'mut'},'This event is closed. Thanks for celebrating with us.'));return}
+  var cv=el('canvas',{class:'pv',width:'720',height:'900',style:'display:none;max-width:360px'}),file=el('input',{type:'file',accept:'image/*',capture:'environment',style:'display:none'}),lib=el('input',{type:'file',accept:'image/*',style:'display:none'}),vid=el('video',{playsinline:'',muted:'',autoplay:'',style:'display:none;width:100%;max-width:360px;border-radius:10px;background:#000'}),snap=el('button',{type:'button',class:'btn',style:'display:none'},'Capture'),camBtn=el('button',{type:'button',class:'btn'},'📷 Take photo'),libBtn=el('button',{type:'button',class:'btn g'},'Choose from library'),
+  nm=el('input',{placeholder:'Your first name',maxlength:'30'}),cap=el('input',{placeholder:'Add a message (optional)',maxlength:'120'}),age=el('input',{type:'checkbox',style:'width:auto'}),msg=el('div',{class:'err'}),btn=el('button',{class:'btn',type:'submit',disabled:''},'Post photo'),stream=null;
+  function finish(im){frame(cv,im,ev);img=cv.toDataURL('image/jpeg',.72);cv.style.display='block';btn.disabled=false}
+  function useFile(f){if(!f)return;var u=URL.createObjectURL(f),im=new Image();im.onload=function(){finish(im);URL.revokeObjectURL(u)};im.onerror=function(){msg.textContent='Could not read that image.'};im.src=u}
+  function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}vid.style.display='none';snap.style.display='none'}unsubs.push(stopCam);
+  file.onchange=function(){useFile(file.files[0])};lib.onchange=function(){useFile(lib.files[0])};libBtn.onclick=function(){lib.click()};
+  camBtn.onclick=function(){msg.textContent='';if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){stream=s;vid.srcObject=s;vid.style.display='block';snap.style.display='inline-block';vid.play()}).catch(function(){file.click()})}else file.click()};
+  snap.onclick=function(){if(!vid.videoWidth)return;var c=document.createElement('canvas');c.width=vid.videoWidth;c.height=vid.videoHeight;c.getContext('2d').drawImage(vid,0,0);var im=new Image();im.onload=function(){stopCam();finish(im)};im.src=c.toDataURL('image/jpeg',.9)};
+  var f=el('form',{class:'card'},el('div',{class:'row'},camBtn,libBtn),vid,snap,file,lib,cv,el('label',{},'Name',nm),el('label',{},'Message',cap),el('label',{style:'display:flex;gap:8px;align-items:center'},age,'I am 18 or older and agree to share this photo'),msg,btn);
+  f.onsubmit=function(e){e.preventDefault();msg.textContent='';if(!img){msg.textContent='Choose a photo first.';return}if(!age.checked){msg.textContent='Guests must be 18 or older.';return}btn.disabled=true;
+   api('/events/'+id+'/subs',{method:'POST',body:{name:nm.value,caption:cap.value,image:img,adult:true}}).then(function(){toast('Sent! It will appear once approved.');f.reset();cv.style.display='none';img=null}).catch(function(x){msg.textContent=x.message;btn.disabled=false})};
+  top.append(f)}
+ api('/events/'+id).then(function(e){ev=e;drawTop()}).catch(function(){ev=null;drawTop()});
+ poll(function(){return api('/events/'+id+'/feed').then(function(l){var s=JSON.stringify(l);if(s===last)return;last=s;feed.replaceChildren();if(!l.length)feed.append(el('p',{class:'mut'},'Approved photos will show up here.'));l.forEach(function(x){feed.append(post(x,0))})})},5000)}
+
+function screen(id){clear();var box=el('div',{class:'screen'}),ev=null,list=[],i=0;APP.append(box);document.body.style.background='#0b141c';
+ function show(){box.replaceChildren();if(!list.length){box.append(el('h2',{},ev?ev.name:'Branded Frames'),el('p',{},'Approved photos will appear here.'));return}var s=list[i%list.length];box.append(el('img',{src:imgUrl(s.id,0),alt:''}),el('h2',{},(s.name||'Guest')+(s.caption?' · '+s.caption:'')))}
+ var t=setInterval(function(){i++;show()},5000);unsubs.push(function(){clearInterval(t)});
+ api('/events/'+id).then(function(e){ev=e;show()}).catch(function(){});
+ poll(function(){return api('/events/'+id+'/feed').then(function(l){var a=JSON.stringify(l.map(function(x){return x.id})),b=JSON.stringify(list.map(function(x){return x.id}));if(a!==b){list=l.slice().reverse();show()}})},5000)}
+
+function route(){var h=location.hash.slice(1)||'home',m=h.match(/^(event|join|screen)-([a-f0-9]+)$/);
+ if(h==='organizer')organizer();else if(m&&m[1]==='event')manage(m[2]);else if(m&&m[1]==='join')join(m[2]);else if(m&&m[1]==='screen')screen(m[2]);else home()}
+window.addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
